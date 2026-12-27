@@ -7,7 +7,7 @@ A vintage cottage planner that lives on an iPhone Home Screen. Plain HTML, CSS a
 | `index.html` | The empty page that loads everything else |
 | `style.css` | All colors, fonts and layout. The palette is the `:root` block at the top |
 | `app.js` | The app: saved data, when chores come up, what each page draws, what each tap does |
-| `art/` | The antique pictures and wallpaper |
+| `art/` | The antique paintings, fabric tabs and paper |
 | `puzzles.js` | Riddles, brain teasers, hobby ideas, and the word search and sudoku makers |
 | `sw.js` | Service worker. Keeps a copy on the phone so the app opens offline |
 | `manifest.webmanifest`, `icon-*.png` | Name and icon for the Home Screen |
@@ -36,14 +36,21 @@ Pictures are from The Metropolitan Museum of Art's Open Access collection, publi
 
 | File | Work |
 |---|---|
-| `winter.jpg` | Winter Morning in the Country, Currier & Ives, 1873 (380483) |
-| `spring.jpg` | Pussy's Return, Currier & Ives, 1868-78 (366513) |
-| `summer.jpg` | Landscape, Fruit and Flowers, Fanny Palmer for Currier & Ives, 1862 (380485) |
-| `autumn.jpg` | Moosehead Lake, Maine, Currier & Ives, 1857-71 (392809) |
-| `calendar.jpg` | Sampler, Millsent Connor, 1799 (13757) |
-| `lists.jpg`, icons | Embroidered sampler, S. M., about 1820-30 (14042) |
-| `parlor.jpg` | My Little White Kitties, Currier & Ives, 1857-71 (366514) |
-| `settings.jpg` | Trellis wallpaper, William Morris, 1864 (384020) |
-| `paper-daisy.jpg` | Daisy wallpaper, William Morris, 1864 (384017), softened and cut to repeat |
+| `winter.jpg`, icons | Red School House (Country Scene), George Henry Durrie, 1858 (10805) |
+| `spring.jpg` | Spring Blossoms, Montclair, New Jersey, George Inness, about 1891 (11234) |
+| `summer.jpg`, cover | Summer Flowers, Henri Fantin-Latour, 1880 (438031) |
+| `autumn.jpg` | Autumn Meadows, George Inness, 1869 (11226) |
+| `calendar.jpg` | Boatman among the Reeds, Camille Corot, about 1865 (435966) |
+| `lists.jpg` | The Banker's Table, William Michael Harnett, 1877 (10994) |
+| `puzzles.jpg` | A Cosey Corner, Frank Millet, 1884 (11583) |
+| `settings.jpg` | Still Life with Pansies, Henri Fantin-Latour, 1874 (436294) |
+| `tab-*.jpg` | Morris & Co. patterns: Fruit (365338), Jasmine (383485), Pink and Rose (337071), Wild Tulip (375808), Marigold (384018) |
+| `teacup.png` | Cup and saucer, 1800-1810 (208217) |
+| `heather.png`, `butterfly.png` | Heather, Sweet Peas and Butterfly, British, 19th century (386438) |
+| `bird.png` | A Great Titmouse, Pieter Withoos, late 17th century (372768) |
+| `rabbit.png` | Rabbits on a Log, Arthur Fitzwilliam Tait, 1897 (12772) |
+| `hedgehog.png` | A Hedgehog, Hans Hoffmann, before 1584 (370476) |
 
-Fonts: IM Fell English, Special Elite, Homemade Apple and Goudy Bookletter 1911, from the Fontsource packages.
+`cam-*.jpg` are small crops of the pictures above. All are cropped or recolored to suit the page. `paper.jpg` and `leather.jpg` were generated for this app.
+
+Fonts: Niconne, Sofia and Goudy Bookletter 1911, from the Fontsource packages.

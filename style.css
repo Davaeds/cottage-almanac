@@ -6,7 +6,7 @@
   color-scheme:light;
   --ink:#33241a; --soft:#66513d; --sage:#4a5239; --rose:#8e3b2c; --rose-pale:#e3bfa9;
   --butter:#e2c88f; --blue:#46606e; --rule:#cdb68f; --edge:#a2875d;
-  --sheet:#f3e7cd; --paper:var(--sheet) url(art/paper.jpg); --slip:#faf1dc;
+  --sheet:#f9f1e0; --paper:var(--sheet) url(art/paper.jpg); --slip:#fffaee;
   --title:Niconne,"Snell Roundhand",cursive;
   --hand:Sofia,"Snell Roundhand",cursive;
   --print:"Goudy Bookletter 1911",Georgia,serif;
@@ -16,7 +16,7 @@
 *{box-sizing:border-box;min-width:0}
 html{height:100%;-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100%;color:var(--ink);font:18px/1.45 var(--print);overflow-x:clip;
-  background:#46301f url(art/leather.jpg)}
+  background:#3e5254 url(art/cloth.jpg)}
 h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}
 h1,h2,h3{font-family:var(--title);font-weight:400;line-height:1.08;text-wrap:balance}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -47,7 +47,9 @@ main{padding:14px 0 0;display:grid;gap:26px}
 .card>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:0 16px 4px 18px}
 .card>header h2{flex:1;font-size:36px}
 .card>header small{font:18px var(--hand);color:var(--soft)}
-.flourish{flex:0 0 100%;height:16px;margin-top:2px;fill:none;stroke:var(--edge);stroke-width:1.4;stroke-linecap:round}
+.flourish{flex:0 0 100%;height:22px;margin-top:0;fill:none;stroke:#8b9a7c;stroke-width:1.4;stroke-linecap:round}
+.gold{fill:#d9ae58;stroke:none}
+.card>header h2,details.card>summary{transform:rotate(-1.2deg)}
 p.card{margin:0 14px;border:1px dashed var(--edge)}
 .card .in{padding:12px 14px 14px;display:grid;gap:12px}
 .sub{padding:9px 14px 3px;font-size:17px;color:var(--soft)}
@@ -68,6 +70,10 @@ p.card{margin:0 14px;border:1px dashed var(--edge)}
 [aria-checked=true] .cloth svg{visibility:visible}
 .new .cloth path{stroke-dasharray:30;animation:sew .22s ease-out backwards}
 .new .cloth path+path{animation-delay:.16s}
+.tick .cloth{position:relative}
+[aria-checked=true].new .cloth::before,[aria-checked=true].new .cloth::after{content:"";position:absolute;width:18px;height:18px;background:#e0b052;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:0;animation:twinkle .8s ease-out}
+.new .cloth::before{right:-9px;top:-10px}.new .cloth::after{left:-8px;bottom:-9px;scale:.7;animation-delay:.12s!important}
+@keyframes twinkle{0%{transform:scale(0);opacity:1}50%{transform:scale(1.25) rotate(40deg);opacity:1}100%{transform:scale(.3) translateY(-26px) rotate(90deg);opacity:0}}
 @keyframes sew{from{stroke-dashoffset:30}}
 .more{flex:none;width:58px;border:0;background:none;color:var(--sage);font:18px var(--hand);text-decoration:underline;text-underline-offset:3px}
 .took{align-self:center;padding-inline:12px}.took1 .cloth svg{visibility:visible}div.tick{min-height:54px}
@@ -99,9 +105,9 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none}
 /* scraps of old fabric sticking out from the pages as tabs */
 nav{position:fixed;z-index:5;top:calc(10px + var(--safe-t));bottom:calc(10px + var(--safe-b));right:0;width:var(--side)}
 nav div{display:flex;flex-direction:column;gap:7px;height:100%;max-height:760px}
-nav button{position:relative;flex:1 1 20%;margin-right:7px;padding:0;border:0;background:50%/110px auto;color:var(--ink);box-shadow:inset 9px 0 9px -7px #0009;
-  -webkit-mask:conic-gradient(from 225deg at 0 50%,#0000 0 90deg,#000 0) 100% 0/7px 10px repeat-y,linear-gradient(#000 0 0) 0 0/calc(100% - 6px) 100% no-repeat;
-  mask:conic-gradient(from -135deg at 100% 50%,#000 0 90deg,#0000 0) 100% 0/7px 10px repeat-y,linear-gradient(#000 0 0) 0 0/calc(100% - 6px) 100% no-repeat}
+nav button{position:relative;flex:1 1 20%;margin-right:7px;padding:0;border:0;background:50%/110px auto;color:var(--ink);box-shadow:inset 9px 0 9px -7px #0006;
+  -webkit-mask:radial-gradient(circle at 0 50%,#000 6.5px,#0000 7px) 100% 0/7px 14px repeat-y,linear-gradient(#000 0 0) 0 0/calc(100% - 6.500px) 100% no-repeat;
+  mask:radial-gradient(circle at 0 50%,#000 6.5px,#0000 7px) 100% 0/7px 14px repeat-y,linear-gradient(#000 0 0) 0 0/calc(100% - 6.500px) 100% no-repeat}
 nav button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 10px 9px 3px;transform-origin:0 50%}
 nav img{flex:none;width:31px;height:31px;border-radius:50%;border:2px solid #d8b878;box-shadow:0 1px 3px #000a}
 nav span{flex:0 1 auto;display:grid;place-items:center;width:24px;padding:7px 0;writing-mode:vertical-rl;background:var(--slip);border-radius:3px 6px 4px 7px;box-shadow:0 1px 2px #0007;font:21px/1 var(--title);white-space:nowrap}
@@ -183,6 +189,9 @@ fieldset{margin:0;padding:0;border:0;display:grid;gap:7px}legend{padding:0 0 6px
 .visitor.bird,.visitor.butterfly{-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
 .visitor.heather{height:170px}.visitor.bird{height:180px}.visitor.butterfly{height:84px}
 .part{scroll-margin-top:calc(8px + var(--safe-t))}
+.perch{align-self:flex-end;height:78px;margin:-34px 4px -5px}
+.perch.bird{height:84px;margin-top:-20px}.perch.hedgehog{height:52px;margin-top:-8px}.perch.butterfly{height:48px;animation:flit 5s ease-in-out infinite}
+@keyframes flit{0%,100%{transform:rotate(-8deg)}30%{transform:translate(-14px,-12px) rotate(10deg)}60%{transform:translate(10px,-18px) rotate(-14deg)}}
 /* the small index under today's date */
 .contents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 16px;border-block:1.4px solid var(--edge)}
 .contents button{min-height:52px;padding:5px 0;border:0;border-left:1px solid var(--rule);background:none;font:20px/1.1 var(--hand);color:var(--ink)}
@@ -195,14 +204,17 @@ h2[tabindex]:focus{outline:0}
 #leaf{position:absolute;inset:0 calc(var(--side) - 2px) 0 5px;max-width:620px;background:var(--paper);box-shadow:inset 26px 0 26px -20px #3a24147a,4px 0 0 #b79f74}
 @media(min-width:680px){#leaf{margin-inline:auto}}
 .plate{position:relative}
-.shut{position:absolute;z-index:2;left:14px;top:calc(8px + var(--safe-t));min-height:44px;padding:4px 14px 2px;border:1.4px solid #c9a35f;border-radius:5px;background:#46301f url(art/leather.jpg);color:#e9cc8d;font:19px/1.1 var(--hand);box-shadow:0 2px 6px #0007}
+.shut{position:absolute;z-index:2;left:14px;top:calc(8px + var(--safe-t));min-height:44px;padding:4px 14px 2px;border:1.4px solid #dcb96f;border-radius:5px;background:#3e5254 url(art/cloth.jpg);color:#e9cc8d;font:19px/1.1 var(--hand);box-shadow:0 2px 6px #0007}
 /* the cover */
-#cover{position:fixed;inset:0;z-index:9;display:grid;padding:calc(18px + var(--safe-t)) 18px calc(18px + var(--safe-b)) 30px;background:linear-gradient(90deg,#0007,#0000 22px 26px,#0005 28px,#0000 34px),#46301f url(art/leather.jpg);transform-origin:0 50%;cursor:pointer}
+#cover{position:fixed;inset:0;z-index:9;display:grid;padding:calc(18px + var(--safe-t)) 18px calc(18px + var(--safe-b)) 30px;background:linear-gradient(90deg,#0007,#0000 22px 26px,#0005 28px,#0000 34px),#3e5254 url(art/cloth.jpg);transform-origin:0 50%;cursor:pointer}
 #cover.open{animation:cover .9s ease-in forwards}
 @keyframes cover{from{transform:perspective(1600px)}to{transform:perspective(1600px) rotateY(-100deg)}}
-.gilt{display:grid;place-content:center;justify-items:center;gap:6px;border:2px solid #c9a35f;outline:1px solid #c9a35f;outline-offset:-9px;border-radius:4px;color:#dcb872;text-align:center;text-shadow:0 1px 0 #1d120a}
+.gilt{display:grid;place-content:center;justify-items:center;gap:6px;border:2px solid #dcb96f;outline:1px solid #dcb96f;outline-offset:-9px;border-radius:4px;color:#f0d594;text-align:center;text-shadow:0 1px 0 #1d120a}
 .gilt p{font:32px/1.2 var(--title)}.gilt h1{font-size:76px}.gilt .yr{font:22px/1.3 var(--hand);max-width:12em;text-wrap:balance}
-.oval{width:210px;height:250px;margin:14px 0 18px;border:3px solid #c9a35f;border-radius:50%;background:url(art/summer.jpg) 48% 60%/auto 118%;box-shadow:inset 0 0 26px #000a}
+.oval{width:200px;height:226px;margin:10px 0 4px;border:3px solid #dcb96f;border-radius:50%;background:url(art/cover.jpg) 50%/cover;box-shadow:inset 0 0 26px #000a}
+.sky{width:240px;fill:#f0d594;margin-bottom:-14px}.sprig{width:230px;fill:none;stroke:#e2c179;stroke-width:1.700;stroke-linecap:round}.sprig .st{fill:#f0d594;stroke:none}
+.sky .st{animation:glow 3.600s ease-in-out infinite}.sky .st:nth-child(3n){animation-delay:1.200s}.sky .st:nth-child(3n+1){animation-delay:2.200s}@keyframes glow{50%{opacity:.45}}
+@media(max-height:700px){.sprig{display:none}.sky{width:190px}#cover .oval{width:150px;height:180px;margin:6px 0}}
 [hidden]{display:none!important}
-@media(max-width:360px){.month{gap:0;padding-inline:4px}.month h2{font-size:29px}.gilt h1{font-size:62px}.sub,.fold summary{font-size:16.5px}.slip{font-size:15px;padding-inline:4px}.sd{margin-inline:-11px}.key{gap:4px 10px;font-size:14px;padding-inline:10px}.day{font-size:17px;padding-left:4px}.tabs{padding:0 6px;gap:0}.tabs button{font-size:16px}.tabs [aria-selected=true]{font-size:22px}.contents{margin:0 10px}.contents button{font-size:18px}}
+@media(max-width:360px){.perch.perch{height:62px;margin-inline:0}.card>header h2{white-space:nowrap}.month{gap:0;padding-inline:4px}.month h2{font-size:29px}.gilt h1{font-size:62px}.sub,.fold summary{font-size:16.5px}.slip{font-size:15px;padding-inline:4px}.sd{margin-inline:-11px}.key{gap:4px 10px;font-size:14px;padding-inline:10px}.day{font-size:17px;padding-left:4px}.tabs{padding:0 6px;gap:0}.tabs button{font-size:16px}.tabs [aria-selected=true]{font-size:22px}.contents{margin:0 10px}.contents button{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.snow{display:none}#cover.open{display:none}}

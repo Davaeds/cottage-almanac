@@ -118,7 +118,7 @@ function season(d) { const m = +d.slice(5, 7); return m === 12 || m < 3 ? 'winte
 // A painting at the head of the page, fading into the paper, with the heading written under it.
 const flakes = Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--s:${3 + (i * 7) % 4}px;--t:${9 + (i * 5) % 8}s;--d:-${(i * 13) % 17}s"></i>`).join('');
 const plate = (img, title, sub = '') => `<header class="plate ${img}"><button class="shut" data-a="shut">Close book</button><div class="pic"><img src="art/${img}.jpg" alt="">${img === 'winter' ? `<div class="snow" aria-hidden="true">${flakes}</div>` : ''}</div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</header>`;
-const FLOURISH = '<svg class="flourish" viewBox="0 0 200 18" aria-hidden="true"><path d="M4 10c26-12 44 8 66 1 10-3 14-9 20-7 5 2 3 9-3 8M196 10c-26-12-44 8-66 1-10-3-14-9-20-7-5 2-3 9 3 8M95 14q5-5 10 0"/></svg>';
+const FLOURISH = '<svg class="flourish" viewBox="0 0 240 24" aria-hidden="true"><path d="M6 15c14-14 28 8 43-2s24-7 34 0 14 3 21-1M234 15c-14-14-28 8-43-2s-24-7-34 0-14 3-21-1M28 13c-2-6 2-9 6-9 0 5-2 8-6 9M62 9c0 6 4 9 9 8-1-5-4-8-9-8M212 13c2-6-2-9-6-9 0 5 2 8 6 9M178 9c0 6-4 9-9 8 1-5 4-8 9-8"/><path class="gold" d="M120 2l2.600 7.400L130 12l-7.400 2.600L120 22l-2.600-7.400L110 12l7.400-2.600z"/></svg>';
 
 const NAV = [['today', 'Today'], ['cal', 'Calendar'], ['lists', 'Lists'], ['parlor', 'Pastimes'], ['cup', 'Settings']];
 let tab = 'today', list = 'daily', now = today(), day = now, month = now.slice(0, 7);
@@ -136,7 +136,7 @@ function choreCard(d) {
   const left = x => { const m = x.filter(it => !doneOn(it, now)).length; return m ? `${m} to do` : 'all done'; };
   const foldRows = (id, t, x) => x.length ? `<details class="fold" id="${id}" ${open.has(id) ? 'open' : ''}><summary>${t}: ${left(x)}</summary>${rows(x)}</details>` : '';
   const none = !state.items.some(it => !it.ended) ? 'Your list is empty. Add a chore of your own, or pick some ready-made ones.' : d === now ? 'Nothing set for today.' : 'Nothing on the list for this day.';
-  return card('To do', `${l.length ? rows(l) : `<p class="in note">${none}</p>`}${state.items.some(it => !it.ended) ? '' : '<div class="in"><div class="btns"><button class="btn go" data-a="tab" data-i="lists">See ready-made chores</button></div></div>'}${wk.length ? `<p class="sub line">Sometime this week</p>${rows(wk)}` : ''}${foldRows('fmonth', 'Sometime this month', mo)}${foldRows('fyear', 'Sometime this year', yr)}<button class="add" data-a="new" data-i="once">Add something to do</button>`, l.length && d <= now ? `<small>${n} of ${l.length} done</small>` : '');
+  return card('To do', `${l.length ? rows(l) : `<p class="in note">${none}</p>`}${state.items.some(it => !it.ended) ? '' : '<div class="in"><div class="btns"><button class="btn go" data-a="tab" data-i="lists">See ready-made chores</button></div></div>'}${wk.length ? `<p class="sub line">Sometime this week</p>${rows(wk)}` : ''}${foldRows('fmonth', 'Sometime this month', mo)}${foldRows('fyear', 'Sometime this year', yr)}<button class="add" data-a="new" data-i="once">Add something to do</button>`, (d === now && tab === 'today' ? `<img class="perch ${visitor()}" src="art/${visitor()}.png" alt="">` : '') + (l.length && d <= now ? `<small>${n} of ${l.length} done</small>` : ''));
 }
 function medsCard(d) {
   const all = doses(d), need = meds(d).filter(m => m.slots.includes('As needed')), extra = D(d).extra || [];
@@ -250,7 +250,7 @@ ${card('Mixed-up word', `<div class="in"><p>Tap the letters in order.</p><div cl
 <details class="card" id="dhob" ${open.has('dhob') ? 'open' : ''}><summary>My hobby ideas</summary><div class="in"><p class="note">Each day draws one of these for your creative time. Tap one to change or remove it.</p><div class="chips">${state.hobbies.map(h => `<button class="chip" data-a="edithob" data-i="${esc(h.id)}">${esc(h.t)}</button>`).join('')}</div></div><button class="add" data-a="newhob">Add a hobby</button></details></main>`;
   },
 
-  cup: () => `${plate('settings', 'Settings')}<main>${card('Make it yours', `<div class="in"><label>Your name on the cover<input id="name" maxlength="30" data-g="name" value="${esc(owner())}"></label><label>Cups of water a day<select id="cups" data-g="cups">${[4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => `<option ${n === +state.set.cups ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`)}
+  cup: () => `${plate('rabbits', 'Settings')}<main>${card('Make it yours', `<div class="in"><label>Your name on the cover<input id="name" maxlength="30" data-g="name" value="${esc(owner())}"></label><label>Cups of water a day<select id="cups" data-g="cups">${[4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => `<option ${n === +state.set.cups ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`)}
 ${card('What each day shows', `<p class="in note">Untick anything you don\'t want to see.</p><ul class="plain">${Object.entries(PARTS).map(([k, t]) => tick('part', shown(k), t, { i: k })).join('')}</ul>`)}
 ${card('Keep a copy', `<div class="in"><p>Your pages stay on this phone and are not sent anywhere. Save a copy now and then in case the phone is lost.</p><div class="btns">${preview() ? '' : '<button class="btn go" data-a="backup">Save a copy</button>'}<button class="btn" data-a="copytext">Copy to paste in Notes</button><button class="btn" data-a="restore">Bring back a copy</button></div><p class="note">${state.set.backed ? 'Last saved ' + say(state.set.backed, { month: 'long', day: 'numeric', year: 'numeric' }) : 'No copy saved yet.'}</p></div>`)}
 ${preview() || installed() ? '' : card('On your Home Screen', '<p class="in">In Safari, tap the Share button, then Add to Home Screen, then Add.</p>')}</main>`,
@@ -272,7 +272,7 @@ const visitor = () => ({ today: { winter: 'bird', spring: 'rabbit', summer: 'but
 const spot = {};
 function draw(top) {
   const f = document.activeElement?.dataset, y = scrollY;
-  $('app').innerHTML = V[tab]() + `<img class="visitor ${visitor()}" src="art/${visitor()}.png" alt="">`;
+  $('app').innerHTML = V[tab]() + (f => `<img class="visitor ${f}" src="art/${f}.png" alt="">`)(tab === 'today' ? 'heather' : visitor());
   $('nav').innerHTML = NAV.map(([k, t]) => `<button class="t-${k}" data-a="tab" data-i="${k}" ${k === tab ? 'aria-current="page"' : ''}><img src="art/cam-${k}.jpg" alt=""><span>${t}</span></button>`).join('');
   just = '';
   if (f?.a) [...document.querySelectorAll('[data-a]')].find(e => e.dataset.a === f.a && e.dataset.i === f.i)?.focus({ preventScroll: true });

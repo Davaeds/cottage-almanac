@@ -36,21 +36,20 @@ Pictures are from The Metropolitan Museum of Art's Open Access collection, publi
 
 | File | Work |
 |---|---|
-| `winter.jpg`, icons | Red School House (Country Scene), George Henry Durrie, 1858 (10805) |
+| `winter.jpg` | Red School House (Country Scene), George Henry Durrie, 1858 (10805) |
 | `spring.jpg` | Spring Blossoms, Montclair, New Jersey, George Inness, about 1891 (11234) |
-| `summer.jpg`, cover | Summer Flowers, Henri Fantin-Latour, 1880 (438031) |
+| `summer.jpg` | Summer Flowers, Henri Fantin-Latour, 1880 (438031) |
 | `autumn.jpg` | Autumn Meadows, George Inness, 1869 (11226) |
 | `calendar.jpg` | Boatman among the Reeds, Camille Corot, about 1865 (435966) |
 | `lists.jpg` | The Banker's Table, William Michael Harnett, 1877 (10994) |
 | `puzzles.jpg` | A Cosey Corner, Frank Millet, 1884 (11583) |
-| `settings.jpg` | Still Life with Pansies, Henri Fantin-Latour, 1874 (436294) |
 | `tab-*.jpg` | Morris & Co. patterns: Fruit (365338), Jasmine (383485), Pink and Rose (337071), Wild Tulip (375808), Marigold (384018) |
 | `teacup.png` | Cup and saucer, 1800-1810 (208217) |
 | `heather.png`, `butterfly.png` | Heather, Sweet Peas and Butterfly, British, 19th century (386438) |
 | `bird.png` | A Great Titmouse, Pieter Withoos, late 17th century (372768) |
-| `rabbit.png` | Rabbits on a Log, Arthur Fitzwilliam Tait, 1897 (12772) |
+| `rabbit.png`, `rabbits.jpg`, cover, icons | Rabbits on a Log, Arthur Fitzwilliam Tait, 1897 (12772) |
 | `hedgehog.png` | A Hedgehog, Hans Hoffmann, before 1584 (370476) |
 
-`cam-*.jpg` are small crops of the pictures above. All are cropped or recolored to suit the page. `paper.jpg` and `leather.jpg` were generated for this app.
+`cam-*.jpg` are small crops of the pictures above. All are cropped or recolored to suit the page. `paper.jpg` and `cloth.jpg` were generated for this app.
 
 Fonts: Niconne, Sofia and Goudy Bookletter 1911, from the Fontsource packages.

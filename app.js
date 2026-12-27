@@ -138,11 +138,28 @@ function choreCard(d) {
   const none = !state.items.some(it => !it.ended) ? 'Your list is empty. Add a chore of your own, or pick some ready-made ones.' : d === now ? 'Nothing set for today.' : 'Nothing on the list for this day.';
   return card('To do', `${l.length ? rows(l) : `<p class="in note">${none}</p>`}${state.items.some(it => !it.ended) ? '' : '<div class="in"><div class="btns"><button class="btn go" data-a="tab" data-i="lists">See ready-made chores</button></div></div>'}${wk.length ? `<p class="sub line">Sometime this week</p>${rows(wk)}` : ''}${foldRows('fmonth', 'Sometime this month', mo)}${foldRows('fyear', 'Sometime this year', yr)}<button class="add" data-a="new" data-i="once">Add something to do</button>`, (d === now && tab === 'today' ? `<img class="perch ${visitor()}" src="art/${visitor()}.png" alt="">` : '') + (l.length && d <= now ? `<small>${n} of ${l.length} done</small>` : ''));
 }
+// Until 4 in the morning, evening and bedtime doses still belong to the night before.
+const NIGHT = ['Evening', 'Bedtime'];
+const smallHours = () => hour() < 4;
+const lastNight = () => smallHours() ? doses(plus(now, -1)).filter(x => NIGHT.includes(x.s)) : [];
+const early = x => smallHours() && NIGHT.includes(x.s) && !x.on;
+// A dose whose part of the day has gone by without a tick. The app says so and nothing more.
+const PASSED = { Morning: 12, Midday: 16, Evening: 21, Bedtime: 24 };
+const overdue = (x, d) => !x.on && (d < now || (d === now && hour() >= PASSED[x.s]));
+function medStatus() {
+  const l = doses(now), left = l.filter(x => !x.on), gone = left.filter(x => overdue(x, now)).length, extra = D(now).extra || [];
+  if (lastNight().some(x => !x.on)) return ['check last night', false, true];
+  if (l.length) return gone ? [`${gone} not ticked`, false, true] : left.length ? [`${left.length} to take`, false, true] : ['all ticked', true, false];
+  if (extra.length) return [`${extra.length} taken today`, true, false];
+  return [meds(now).length ? 'as needed' : 'none added', false, false];
+}
 function medsCard(d) {
   const all = doses(d), need = meds(d).filter(m => m.slots.includes('As needed')), extra = D(d).extra || [];
-  const body = SLOTS.map(s => { const l = all.filter(x => x.s === s); return l.length ? `<p class="sub">${s}</p><ul>${l.map(x => tick('med', x.on, x.n, { i: x.k, sub: [x.o, x.on ? when(x) : ''].filter(Boolean).join('. '), more: moreBtn('editmed', x.k, x.n) })).join('')}</ul>` : ''; }).join('');
-  const asked = need.length || extra.length ? `<p class="sub">As needed</p><ul>${need.map(m => `<li class="row"><div class="tick"><span class="t"><b>${esc(m.name)}</b>${m.note ? `<small>${esc(m.note)}</small>` : ''}</span></div><button class="btn took" data-a="took" data-i="${esc(m.id)}">I took one</button>${moreBtn('editmed', m.id + '|', m.name)}</li>`).join('')}${extra.map(x => `<li class="row took1"><div class="tick"><span class="cloth" aria-hidden="true">${X}</span><span class="t"><b>${esc(x.n)}</b><small>${esc(when(x) || 'Taken this day')}</small></span></div>${moreBtn('editextra', x.id, x.n + ' dose')}</li>`).join('')}</ul>` : '';
-  return card('Medicine', (body + asked || '<p class="in note">Add each medicine once and it shows up here every day to tick off.</p>') + '<button class="add" data-a="newmed">Add a medicine</button>');
+  const body = SLOTS.map(s => { const l = all.filter(x => x.s === s); return l.length ? `<p class="sub">${s}</p><ul>${l.map(x => tick('med', x.on, x.n, { i: x.k, off: d === now && early(x), sub: [x.o, x.on ? when(x) : d === now && early(x) ? 'For tonight' : overdue(x, d) ? 'Not ticked' : ''].filter(Boolean).join('. '), more: moreBtn('editmed', x.k, x.n) })).join('')}</ul>` : ''; }).join('');
+  const night = d === now ? lastNight() : [];
+  const before = night.length ? `<div class="night"><p class="sub">Last night, ${say(plus(now, -1), { weekday: 'long' })}</p><ul>${night.map(x => tick('mednight', x.on, x.n, { i: x.k, sub: [x.s, x.o, x.on ? when(x) : ''].filter(Boolean).join('. ') })).join('')}</ul></div>` : '';
+  const asked = need.length || extra.length ? `<p class="sub">As needed</p><ul>${need.map(m => `<li class="row prn"><div class="tick"><span class="t"><b>${esc(m.name)}</b>${m.note ? `<small>${esc(m.note)}</small>` : ''}</span></div><button class="btn took" data-a="took" data-i="${esc(m.id)}">I took one</button>${moreBtn('editmed', m.id + '|', m.name)}</li>`).join('')}${extra.map(x => `<li class="row took1"><div class="tick"><span class="cloth" aria-hidden="true">${X}</span><span class="t"><b>${esc(x.n)}</b><small>${esc(when(x) || 'Taken this day')}</small></span></div>${moreBtn('editextra', x.id, x.n + ' dose')}</li>`).join('')}</ul>` : '';
+  return card('Medicine', before + (body + asked || '<p class="in note">Add each medicine once and it shows up here every day to tick off.</p>') + '<button class="add" data-a="newmed">Add a medicine</button>');
 }
 function waterCard(d) {
   const n = D(d).water || 0, g = +state.set.cups || 8;
@@ -181,19 +198,19 @@ function dayCards(d) {
   return hearts + choreCard(d) + Object.keys(P).filter(k => shown(k) && (k !== 'read' || d === now || state.books.some(b => b.done && b.on === d))).map(k => `<div id="c-${k}" class="part">${P[k](d)}</div>`).join('') + sealCard(d);
 }
 const reading = () => state.books.filter(b => !b.done || b.on === now);
-const readCard = () => bookCard('Reading', reading());
-const bookCard = (title, l) => card(title, `<ul>${l.map(b => tick('book', b.done, b.title, { i: b.id, sub: [b.who, b.done ? 'Finished' : b.page ? 'On page ' + b.page : ''].filter(Boolean).join('. '), more: moreBtn('editbook', b.id, b.title) }) + (b.done ? '' : `<li class="btns pages"><span>I read</span>${[1, 5, 10].map(n => `<button class="chip" data-a="pages" data-i="${esc(b.id)}|${n}">${n}</button>`).join('')}<span>pages</span></li>`)).join('') || `<li class="in note">${state.books.length ? 'What will you read next? ' : ''}Write down the book you are reading and the page you stopped on. Tick it when you finish the book.</li>`}</ul><button class="add" data-a="newbook">Add a book</button>`);
+const readCard = () => bookCard('Reading', reading(), `<div class="in"><label>Pages read today<input id="read" data-s="read" inputmode="numeric" maxlength="4" value="${D(now).read || ''}"></label></div>`);
+const bookCard = (title, l, extra = '') => card(title, `<ul>${l.map(b => tick('book', b.done, b.title, { i: b.id, sub: [b.who, b.done ? 'Finished' : b.page ? 'On page ' + b.page : ''].filter(Boolean).join('. '), more: moreBtn('editbook', b.id, b.title) }) + (b.done ? '' : `<li class="btns pages"><span>I read</span>${[1, 5, 10].map(n => `<button class="chip" data-a="pages" data-i="${esc(b.id)}|${n}">${n}</button>`).join('')}<span>pages</span></li>`)).join('') || `<li class="in note">${state.books.length ? 'What will you read next? ' : ''}Write down the book you are reading and the page you stopped on. Tick it when you finish the book.</li>`}</ul><button class="add" data-a="newbook">Add a book</button>${extra}`);
 // The shelf: six old things she touches to log the day. Water, exercise and Bible log on the tap.
 // Medicine, reading and creative time open a slip first, so nothing is marked by mistake.
 const quiet = d => !!D(d).quiet;
 const LOGS = { water: 1, move: 1, bible: 1 };
 let drawer = null;
-const waiting = () => shown('meds') && doses(now).some(x => !x.on);
+const waiting = () => shown('meds') && medStatus()[2];
 const drawn = () => drawer ?? (waiting() ? 'meds' : '');
 function shelf() {
-  const t = D(now), l = doses(now), left = l.filter(x => !x.on).length, cups = +state.set.cups || 8, n = t.water || 0, rd = t.read || 0;
+  const t = D(now), med = medStatus(), cups = +state.set.cups || 8, n = t.water || 0, rd = t.read || 0;
   const S = {
-    meds: ['Medicine', 'bottle', l.length ? (left ? `${left} to take` : 'all taken') : 'none added', l.length && !left],
+    meds: ['Medicine', 'bottle', med[0], med[1]],
     water: ['Water', 'pitcher', `${n} of ${cups}`, n >= cups],
     move: ['Exercise', 'boots', t.move?.done ? 'done' : 'tap when done', t.move?.done],
     bible: ['Bible', 'bible', t.bible?.done ? 'done' : 'tap when done', t.bible?.done],
@@ -205,7 +222,7 @@ function shelf() {
   const thing = x => {
     const [name, img, text, ok] = S[x], src = `src="art/${img}.png" alt=""`;
     const pic = x === 'water' ? `<img class="pale" ${src}><img class="full" ${src} style="--lvl:${Math.min(100, 8 + n / cups * 92) * (n > 0)}%">` : `<img ${src}>`;
-    return `<button class="thing ${ok ? 'ok' : ''} ${just === 'touch' + x ? 'pop' : ''} ${x === 'meds' && left ? 'due' : ''}" data-a="touch" data-i="${x}" aria-expanded="${o === x}"><span class="obj">${pic}</span><b>${name}</b><small>${text}</small></button>`;
+    return `<button class="thing ${ok ? 'ok' : ''} ${just === 'touch' + x ? 'pop' : ''} ${x === 'meds' && med[2] ? 'due' : ''}" data-a="touch" data-i="${x}" aria-expanded="${o === x}"><span class="obj">${pic}</span><b>${name}</b><small>${text}</small></button>`;
   };
   const P = { meds: medsCard, water: waterCard, move: moveCard, bible: bibleCard, read: readCard, joy: joyCard };
   return `<div class="shelf">${k.map(thing).join('')}</div>${k.includes(o) ? `<div class="drawer">${P[o](now)}<button class="btn text away" data-a="touch" data-i="">Put away</button></div>` : ''}`;
@@ -218,7 +235,7 @@ const KINDS = { birthday: 'Birthday', anniversary: 'Anniversary', other: 'Specia
 const onYear = (x, y) => { const [m, d] = x.md.split('-').map(Number); return `${y}-${p2(m)}-${p2(Math.min(d, lastDay(y, m)))}`; };
 const nextTime = x => { const y = +now.slice(0, 4), d = onYear(x, y); return d >= now ? d : onYear(x, y + 1); };
 const peopleOn = d => state.people.filter(x => onYear(x, +d.slice(0, 4)) === d);
-const whose = x => x.k === 'other' ? x.n : `${/^(our|my)$/i.test(x.n) ? x.n : x.n + '’s'} ${KINDS[x.k].toLowerCase()}`;
+const whose = x => x.k === 'other' ? x.n : `${/^(our|my)\b/i.test(x.n) ? x.n : x.n + '’s'} ${KINDS[x.k].toLowerCase()}`;
 function soonCard() {
   const l = state.people.map(x => ({ x, d: nextTime(x) })).filter(o => dayNo(o.d) - dayNo(now) <= 14).sort((p, q) => p.d < q.d ? -1 : 1);
   const far = d => { const n = dayNo(d) - dayNo(now); return n === 0 ? 'today!' : n === 1 ? 'tomorrow' : n < 7 ? say(d, { weekday: 'long' }) : `in ${n} days`; };
@@ -237,13 +254,14 @@ function thenCard() {
 }
 
 /* ---------- recipe box: recipes[{id, t, who, ing, how}] ---------- */
-const recipeCard = () => { const l = [...state.recipes].sort((p, q) => p.t.localeCompare(q.t)); return card('Recipe box', `${l.length ? `<div class="box">${l.map(x => `<button data-a="recipe" data-i="${esc(x.id)}"><b>${esc(x.t)}</b>${x.who ? `<small>from ${esc(x.who)}</small>` : ''}</button>`).join('')}</div>` : '<p class="in note">Write down the recipes worth keeping, one card each.</p>'}<button class="add" data-a="newrecipe">Add a recipe</button>`); };
+const recipeCard = () => { const l = [...state.recipes].sort((p, q) => p.t.localeCompare(q.t)); return card('Recipe box', `${l.length > 8 ? '<div class="in"><label>Find a recipe<input id="findrecipe" type="search"></label></div>' : ''}${l.length ? `<div class="box">${l.map(x => `<button data-a="recipe" data-i="${esc(x.id)}"><b>${esc(x.t)}</b>${x.who ? `<small>from ${esc(x.who)}</small>` : ''}</button>`).join('')}</div>` : '<p class="in note">Write down the recipes worth keeping, one card each.</p>'}<button class="add" data-a="newrecipe">Add a recipe</button>`); };
 
 /* ---------- library card: finished books and the day she finished ---------- */
 const libraryCard = () => { const l = state.books.filter(b => b.done).sort((p, q) => (q.on || '') > (p.on || '') ? 1 : -1); return card('Library card', l.length ? `<div class="lib"><p>${owner() ? esc(owner()) : 'Reader'}<small>${l.length} ${l.length === 1 ? 'book' : 'books'} finished</small></p>${l.map(b => `<button data-a="editbook" data-i="${esc(b.id)}"><span>${esc(b.title)}${b.who ? `<small>${esc(b.who)}</small>` : ''}</span><i>${b.on ? say(b.on, { month: 'short', day: 'numeric', year: 'numeric' }) : ''}</i></button>`).join('')}</div>` : '<p class="in note">When you finish a book, it gets a line here with the date stamped beside it.</p>'); };
 
+const missing = d => { const n = shown('meds') ? doses(d).filter(x => !x.on).length : 0; return n ? `Medicine has ${n} not ticked.` : ''; };
 // She presses the seal herself, whenever the day feels finished.
-const sealCard = d => `<section class="sealing"><button class="seal ${just === 'seal' ? 'press' : ''}" role="checkbox" aria-checked="${!!D(d).seal}" data-a="seal" data-i=""><img src="art/seal.png" alt=""><span>${D(d).seal ? 'Sealed' : d === now ? 'Seal the day' : 'Seal this day'}<small>${D(d).seal ? 'A good day, put away.' : 'Press the wax when you feel finished.'}</small></span></button></section>`;
+const sealCard = d => `<section class="sealing"><button class="seal ${just === 'seal' ? 'press' : ''}" role="checkbox" aria-checked="${!!D(d).seal}" data-a="seal" data-i=""><img src="art/seal.png" alt=""><span>${D(d).seal ? 'Sealed' : d === now ? 'Seal the day' : 'Seal this day'}<small>${missing(d) || (D(d).seal ? 'A good day, put away.' : 'Press the wax when you feel finished.')}</small></span></button></section>`;
 
 const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const preview = () => !!window.claude || self !== top;
@@ -258,7 +276,8 @@ const hour = () => new Date().getHours();
 // One line above the month, so a tapped day answers at once even on a small screen.
 function slip() {
   const l = chores(day), n = l.filter(it => doneOn(it, day)).length;
-  const what = !l.length ? 'nothing set' : day > now ? `${l.length} planned` : `${n} of ${l.length} done`;
+  const m = day <= now && shown('meds') ? doses(day) : [], left = m.filter(x => !x.on).length;
+  const what = left ? `${left} of ${m.length} doses not ticked` : !l.length ? (m.length ? 'medicine all ticked' : 'nothing set') : day > now ? `${l.length} planned` : `${n} of ${l.length} done`;
   return `<button class="slip" data-a="seeday"><b>${say(day, { weekday: 'short', month: 'short', day: 'numeric' })}</b>, ${what}. <u>See the day</u></button>`;
 }
 const owner = () => state.set.name || document.body.dataset.owner || '';
@@ -274,7 +293,7 @@ const V = {
     }).join('');
     const S = [['meds', 'Medicine', '#6d4a68', allMeds], ['water', 'Water', '#3f6b87', d => (D(d).water || 0) >= (+state.set.cups || 8)], ['move', 'Exercise', '#55703f', d => D(d).move?.done], ['bible', 'Bible study', '#9a6b1c', d => D(d).bible?.done], ['joy', 'Creative time', '#a23b34', d => D(d).joy?.done]].filter(s => shown(s[0]));
     const samp = S.map(([, name, col, f]) => { const hits = Array.from({ length: n }, (_, i) => i).filter(i => f(`${month}-${p2(i + 1)}`)); return `<span>${name}<small>${hits.length} ${hits.length === 1 ? 'day' : 'days'}</small></span><svg viewBox="0 0 ${n * 10} 14" role="img" aria-label="${name}: ${hits.length} days">${Array.from({ length: n }, (_, i) => hits.includes(i) ? `<path d="M${i * 10 + 2} 4l6 6m0-6-6 6" stroke="${col}" stroke-width="2.200" stroke-linecap="round"/>` : `<circle cx="${i * 10 + 5}" cy="7" r="1.1" fill="#8a7746"/>`).join('')}</svg>`; }).join('') + `<svg viewBox="0 0 ${n * 10} 14" aria-hidden="true">${[1, 10, 20, n].map(x => `<text x="${x === 1 ? 1 : x === n ? n * 10 : x * 10 - 5}" y="11" font-size="13" fill="#6a5641" text-anchor="${x === 1 ? 'start' : x === n ? 'end' : 'middle'}">${x}</text>`).join('')}</svg>`;
-    return `${plate('calendar', 'Calendar')}<main><section class="card"><div class="month"><button data-a="month" data-i="-1" aria-label="Month before">‹</button><h2>${MON[m - 1]} ${y}</h2><button data-a="month" data-i="1" aria-label="Month after">›</button></div>${slip()}<div class="grid">${DOW.map(w => `<span>${w.slice(0, 3)}</span>`).join('')}${cells}</div><div class="key"><span><img src="art/seal.png" alt=""> sealed</span><span>${X} chores done</span><span><u></u> planned</span></div></section>
+    return `${plate('calendar', 'Calendar')}<main><section class="card"><div class="month"><button data-a="month" data-i="-1" aria-label="Month before">‹</button><h2>${MON[m - 1]} ${y}</h2><button data-a="month" data-i="1" aria-label="Month after">›</button></div>${slip()}<div class="grid">${DOW.map(w => `<span>${w.slice(0, 3)}</span>`).join('')}${cells}</div><div class="key"><span><img src="art/seal.png" alt=""> sealed</span><span>${X} chores done</span><span><u></u> planned</span></div><button class="add" data-a="newperson">Add a birthday or special day</button></section>
 <h2 id="dayname">${say(day, { weekday: 'long', month: 'long', day: 'numeric' })}</h2>${dayCards(day)}
 ${peopleCard()}
 ${month !== now.slice(0, 7) || day !== now ? '<div class="btns back"><button class="btn" data-a="nowday">Back to today</button></div>' : ''}
@@ -351,9 +370,9 @@ function toast(msg, back, once) {
 }
 
 /* ---------- the slide-up sheet ---------- */
-let onSave;
+let onSave, dirty = false;
 function sheet(title, body, fn, del) {
-  onSave = fn;
+  onSave = fn; dirty = false;
   $('sheet').innerHTML = `<form method="dialog"><div class="bar"><button class="btn text" type="button" data-a="close">Cancel</button><button class="btn go" value="ok">Save</button></div><h2 tabindex="-1" autofocus>${title}</h2>${body}<div class="btns">${del ? `<button class="btn bad" type="button" data-a="${del[0]}" data-i="${esc(del[1])}">${del[2] || 'Remove'}</button>` : ''}</div></form>`;
   if (!$('sheet').open) $('sheet').showModal();
   $('sheet').scrollTop = 0;
@@ -393,11 +412,12 @@ function itemSheet(it, k) {
 }
 function medSheet(m, k) {
   const d = here(), x = k && D(d).meds?.[k];
-  sheet(m ? 'Change medicine' : 'Add a medicine', `${x ? `<label>Time I took it<input type="time" id="ftime" value="${esc(x.t)}"></label>` : ''}${m ? '<p class="note">Changes below count from today on. Past days stay as they were.</p>' : ''}<label>Name<input id="fname" maxlength="80" required value="${esc(m?.name)}"></label><label>Amount or note, as your label says<input id="fnote" maxlength="120" value="${esc(m?.note)}"></label><fieldset><legend>When? Pick as many as you need.</legend>${chipsOf('slots', SLOTS.map(s => [s, s]), m?.slots || ['Morning'])}</fieldset><p class="note">This is a place to write down what you took. It does not remind you or check doses.</p>`, () => {
+  sheet(m ? 'Change medicine' : 'Add a medicine', `${x ? `<label>Time I took it<input type="time" id="ftime" value="${esc(x.t)}"></label>` : ''}${m ? '<p class="note">Changes count from today on. Past days stay as they were.</p>' : ''}<label>Name<input id="fname" maxlength="80" required value="${esc(m?.name)}"></label><label>Amount or note, as your label says<input id="fnote" maxlength="120" value="${esc(m?.note)}"></label><fieldset><legend>When? Pick as many as you need.</legend>${chipsOf('slots', SLOTS.map(s => [s, s]), m?.slots || ['Morning'])}</fieldset>${m && Object.keys(D(now).meds || {}).some(q => q.split('|')[0] === m.id) ? `<fieldset><legend>Doses already ticked today</legend>${chipsOf('fix', [['', 'Leave as written'], ['1', 'Change them too']], [''])}</fieldset>` : ''}<p class="note">This is a place to write down what you took. It does not remind you or check doses.</p>`, () => {
     if (x && $('ftime').value !== x.t) { x.t = $('ftime').value; x.set = true; }
     const n = { name: $('fname').value.trim(), note: $('fnote').value.trim(), slots: chosen('slots') };
     if (!n.name) return;
     if (!n.slots.length) n.slots = ['Morning'];
+    if (m && chosen('fix')[0]) for (const [q, v] of Object.entries(D(now).meds || {})) if (q.split('|')[0] === m.id) { v.n = n.name; v.o = n.note; }
     if (!m) state.meds.push({ id: uid(), made: tab === 'cal' && day < now ? day : now, ...n });
     else if (n.name !== m.name || n.note !== m.note || n.slots.join() !== m.slots.join()) {
       if (m.made < now) {
@@ -489,6 +509,26 @@ function flip(it, d) {
   const t = turn(it, d); it.done ??= {};
   if (isDone(t.v)) delete it.done[t.k]; else it.done[t.k] = d;
 }
+// Ticking a dose keeps the slip open and says what was written. A second tap within a moment is a slip of the finger.
+let lastDose = ['', 0];
+function markDose(i, d) {
+  const quick = lastDose[0] === i + d && Date.now() - lastDose[1] < 700;
+  lastDose = [i + d, Date.now()];
+  if (quick) return 1;
+  const log = (edit(d).meds ??= {}), was = log[i], redo = () => { save(); draw(); };
+  if (tab === 'today') drawer = 'meds';
+  if (was) { delete log[i]; toast(`${was.n} is no longer ticked`, () => { log[i] = was; redo(); }); return; }
+  const x = doses(d).find(y => y.k === i), live = d === now || smallHours() && d === plus(now, -1);
+  log[i] = { n: x.n, o: x.o, s: x.s, t: live ? clock() : '' };
+  toast(`${x.n} ticked${live ? ' at ' + hm(clock()) : ''}`, () => { delete log[i]; redo(); });
+}
+// A plain yes or no question, on its own slip.
+let onYes;
+function ask(title, text, yes, fn) {
+  onYes = fn; onSave = () => {};
+  $('sheet').innerHTML = `<form method="dialog"><h2 tabindex="-1" autofocus>${title}</h2><p>${esc(text)}</p><div class="btns"><button class="btn" type="button" data-a="close">No</button><button class="btn go" type="button" data-a="yes">${yes}</button></div></form>`;
+  if (!$('sheet').open) $('sheet').showModal();
+}
 const find = (l, id) => state[l].find(x => x.id === id);
 const ACT = {
   tab: i => { const moved = tab !== i; spot[tab] = scrollY; tab = i; $('toast').hidden = true; if (i === 'cal' && moved) { day = now; month = now.slice(0, 7); } draw(moved && i !== 'cal' ? spot[i] || 0 : true); if (moved) turnPage(); return 1; },
@@ -498,12 +538,19 @@ const ACT = {
   shift: (i, b) => { const it = find('items', b.dataset.id), same = state.items.filter(x => x.list === it.list && alive(x, now)), o = same[same.indexOf(it) + +i]; if (o) { const a = state.items.indexOf(it), c = state.items.indexOf(o); state.items[a] = o; state.items[c] = it; toast('Moved ' + (i < 0 ? 'up' : 'down')); } },
   delitem: i => { const it = find('items', i), kept = it.list !== 'once' && Object.keys(it.done || {}).length; const back = kept ? (it.ended = now, () => delete it.ended) : takeOut(state.items, it); remove(`Removed “${it.title}”`, back); return 1; },
   skip: i => { const it = find('items', i), t = turn(it, now); (it.done ??= {})[t.k] = 'skip'; remove('Skipped this time', () => delete it.done[t.k]); return 1; },
-  med: i => {
-    const d = here(), log = (edit(d).meds ??= {}), was = log[i];
-    if (was) { delete log[i]; toast(`Un-ticked ${was.n}`, () => { log[i] = was; save(); draw(); }); }
-    else { const x = doses(d).find(y => y.k === i); log[i] = { n: x.n, o: x.o, s: x.s, t: d === now ? clock() : '' }; $('toast').hidden = true; }
+  med: i => markDose(i, here()), mednight: i => markDose(i, plus(now, -1)),
+  took: i => {
+    const d = here(), m = find('meds', i), l = (edit(d).extra ??= []);
+    const write = () => {
+      const x = { id: uid(), n: m.name, o: m.note, t: d === now ? clock() : '', at: Date.now() };
+      (edit(d).extra ??= []).push(x); drawer = 'meds'; save(); draw();
+      toast(`Wrote down ${m.name}${x.t ? ' at ' + hm(x.t) : ''}`, () => { const e = D(d).extra; e.splice(e.indexOf(x), 1); save(); draw(); });
+    };
+    const same = l.filter(x => x.n === m.name).pop();
+    if (same?.at && Date.now() - same.at < 3e5) ask('Write down another?', `${m.name} was written down just now, at ${hm(same.t || clock())}.`, 'Yes, I took another', write);
+    else write();
+    return 1;
   },
-  took: i => { const d = here(), m = find('meds', i); (edit(d).extra ??= []).push({ id: uid(), n: m.name, o: m.note, t: d === now ? clock() : '' }); toast(`Wrote down ${m.name}`); },
   newmed: () => { medSheet(); return 1; },
   editmed: i => { const m = find('meds', i.split('|')[0]), x = D(here()).meds?.[i]; if (m && !m.ended) medSheet(m, i); else if (x) doseSheet(x, here()); else toast('This medicine was changed or removed later.'); return 1; },
   editextra: i => { doseSheet(D(here()).extra.find(x => x.id === i), here(), ['delextra', i, 'Take this one off']); return 1; },
@@ -535,9 +582,10 @@ const ACT = {
   num: i => { if (cell === null) return toast('Tap an empty square first.'); const g = play(); g.sd ??= {}; if (+i) g.sd[cell] = +i; else delete g.sd[cell]; wrong = false; },
   checksd: () => { const s = sudoku(), v = play().sd || {}, bad = Object.keys(v).filter(k => +v[k] !== s.answer[k]).length; wrong = true; toast(bad ? `${bad} to look at again, marked in pink.` : s.start.every((x, k) => x || v[k]) ? 'All of it is right. Well done!' : 'Everything so far is right.'); },
   touch: i => {
+    $('toast').hidden = true;
     if (!i || (i !== 'water' && drawn() === i && (!LOGS[i] || D(now)[i]?.done))) { drawer = ''; draw(); return 1; }
-    if (i === 'water') { const d = edit(now); d.water = (d.water || 0) + 1; }
-    else if (LOGS[i] && !D(now)[i]?.done) { (edit(now)[i] ??= {}).done = true; }
+    if (i === 'water') { const d = edit(now); d.water = (d.water || 0) + 1; toast(`Cup ${d.water}`, () => { d.water--; save(); draw(); }, true); }
+    else if (LOGS[i] && !D(now)[i]?.done) { const o = (edit(now)[i] ??= {}); o.done = true; toast(i === 'move' ? 'Exercise done' : 'Bible study done', () => { o.done = false; save(); draw(); }); }
     if (i === 'move' || i === 'bible') open.add('f' + i);
     drawer = i; just = 'touch' + i;
   },
@@ -549,7 +597,7 @@ const ACT = {
   delrecipe: i => { const x = find('recipes', i); remove(`Removed “${x.t}”`, takeOut(state.recipes, x)); return 1; },
   unfinish: i => { const b = find('books', i); b.done = false; b.on = ''; $('sheet').close(); },
   seeded: () => { if (state.set.ded?.trim()) showWords(); else toast('Write the words first.'); return 1; },
-  turn: () => { $('words').classList.add('open'); state.set.dedseen = state.set.ded; save(); setTimeout(() => { $('words').hidden = true; $('words').classList.remove('open'); }, 700); return 1; },
+  turn: () => { $('words').classList.add('open'); state.set.dedseen = state.set.ded; state.set.dedday = now; save(); setTimeout(() => { $('words').hidden = true; $('words').classList.remove('open'); }, 700); return 1; },
   pages: i => {
     const [id, n] = i.split('|'), b = find('books', id), d = edit(now), was = [b.page, d.read];
     b.page = String((+b.page || 0) + +n); d.read = (d.read || 0) + +n;
@@ -560,11 +608,16 @@ const ACT = {
   delbook: i => { const b = find('books', i); remove(`Removed “${b.title}”`, takeOut(state.books, b)); return 1; },
   newhob: () => { hobSheet(); return 1; }, edithob: i => { hobSheet(find('hobbies', i)); return 1; },
   delhob: i => { remove('Removed from your hobbies', takeOut(state.hobbies, find('hobbies', i))); return 1; },
-  part: i => { const h = state.set.hide; state.set.hide = h.includes(i) ? h.filter(x => x !== i) : [...h, i]; },
+  part: i => {
+    const h = state.set.hide, flip = () => { state.set.hide = h.includes(i) ? h.filter(x => x !== i) : [...h, i]; save(); draw(); };
+    if (i === 'meds' && shown('meds') && meds(now).length) ask('Hide medicine?', 'It will not show on Today, even when a dose has not been ticked. Your list is kept.', 'Hide it', flip); else flip();
+    return 1;
+  },
   backup: () => { backup(); return 1; }, restore: () => { restoreSheet(); return 1; },
   copytext: () => { navigator.clipboard.writeText(bookText()).then(() => { state.set.backed = now; save(); draw(); toast('Copied. Paste it into a note to keep it.'); }, () => toast('Copying was not allowed here.')); return 1; },
   shut: () => { closeBook(); return 1; },
-  undo: () => { $('toast').hidden = true; undo?.(); return 1; }, close: () => { $('sheet').close(); return 1; },
+  yes: () => { $('sheet').close(); onYes(); return 1; },
+  undo: () => { $('toast').hidden = true; undo?.(); return 1; }, close: (i, b) => { if (dirty && b.textContent === 'Cancel') { b.textContent = 'Throw away what I wrote?'; dirty = false; } else $('sheet').close(); return 1; },
   opt: (i, b) => {
     const box = b.parentElement, many = box.dataset.chips === 'slots';
     if (many) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
@@ -584,15 +637,24 @@ document.addEventListener('click', e => {
   if (brief && a !== 'undo') { $('toast').hidden = true; brief = false; }
   if (ACT[a](i, b) !== 1) { save(); draw(); }
 });
-$('sheet').addEventListener('submit', e => { e.preventDefault(); const f = onSave; $('sheet').dataset.ok = 1; f(); $('sheet').close(); });
+$('sheet').addEventListener('input', e => {
+  dirty = true;
+  if (e.target.id === 'fmon' && $('fdd') && e.target.value) { const n = lastDay(2024, +e.target.value), v = Math.min(+$('fdd').value, n); $('fdd').innerHTML = Array.from({ length: n }, (_, i) => `<option ${v === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join(''); }
+});
+$('sheet').addEventListener('submit', e => {
+  e.preventDefault();
+  const blank = [...$('sheet').querySelectorAll('[required]')].find(x => !x.value.trim());
+  if (blank) { blank.value = ''; blank.reportValidity(); return; }
+  const f = onSave; $('sheet').dataset.ok = 1; f(); $('sheet').close(); });
 // Writing is saved as she types, without redrawing the page under her.
 document.addEventListener('input', e => {
+  if (e.target.id === 'findrecipe') { const q = e.target.value.trim().toLowerCase(); for (const b of document.querySelectorAll('.box button')) b.hidden = !b.textContent.toLowerCase().includes(q); return; }
   const { s, g } = e.target.dataset;
   if (g) { state.set[g] = g === 'cups' ? +e.target.value : e.target.value; save(); }
   if (!s) return;
   if (brief) { $('toast').hidden = true; brief = false; }
   const [k, f] = s.split('.'), d = edit(here());
-  if (f) (d[k] ??= {})[f] = e.target.value; else d[k] = e.target.value;
+  if (f) (d[k] ??= {})[f] = e.target.value; else d[k] = k === 'read' ? parseInt(e.target.value, 10) || 0 : e.target.value;
   if (s === 'bible.ref') e.target.closest('details').querySelector('summary').textContent = e.target.value || 'Write down what I read';
   save();
 });
@@ -604,7 +666,12 @@ function rollover() {
   now = t; drawer = null; pick = cell = null; wrong = false; memo = {};
   return true;
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && rollover() && !$('sheet').open) draw(true); });
+// Checked when she comes back, when a slip closes, and twice a minute. An open slip is left alone until it closes.
+const newDay = () => { if (!document.hidden && !$('sheet').open && rollover()) { draw(true); toast('It is a new day. Yesterday is in the Calendar.'); } };
+document.addEventListener('visibilitychange', newDay);
+$('sheet').addEventListener('close', newDay);
+let hourWas = new Date().getHours();
+setInterval(() => { newDay(); const h = new Date().getHours(); if (h !== hourWas && !$('sheet').open && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { hourWas = h; draw(); } }, 3e4);
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { state = load(); if (!$('sheet').open) draw(); } });
 
 history.scrollRestoration = 'manual';
@@ -625,7 +692,7 @@ function showWords() {
 function openBook(byHand) {
   const c = $('cover');
   if (c.hidden || c.classList.contains('open')) return;
-  if (state.set.ded?.trim() && ((byHand && state.set.opened === now) || state.set.dedseen !== state.set.ded)) showWords();
+  if (state.set.ded?.trim() && ((byHand && state.set.opened === now && state.set.dedday !== now) || state.set.dedseen !== state.set.ded)) showWords();
   c.classList.add('open'); state.set.opened = now; save();
   clearTimeout(shut); shut = setTimeout(() => { c.hidden = true; c.classList.remove('open'); }, 900);
 }

@@ -1,4 +1,4 @@
-# Cottage almanac
+# Journal
 
 A vintage cottage planner that lives on an iPhone Home Screen. Plain HTML, CSS and JavaScript: no build step, no server, no accounts.
 

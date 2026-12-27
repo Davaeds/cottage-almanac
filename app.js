@@ -117,7 +117,7 @@ const card = (title, body, side = '') => `<section class="card"><header><h2>${ti
 function season(d) { const m = +d.slice(5, 7); return m === 12 || m < 3 ? 'winter' : m < 6 ? 'spring' : m < 9 ? 'summer' : 'autumn'; }
 // A painting at the head of the page, fading into the paper, with the heading written under it.
 const flakes = Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--s:${3 + (i * 7) % 4}px;--t:${9 + (i * 5) % 8}s;--d:-${(i * 13) % 17}s"></i>`).join('');
-const plate = (img, title, sub = '') => `<header class="plate ${img}"><div class="pic"><img src="art/${img}.jpg" alt="">${img === 'winter' ? `<div class="snow" aria-hidden="true">${flakes}</div>` : ''}</div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</header>`;
+const plate = (img, title, sub = '') => `<header class="plate ${img}"><button class="shut" data-a="shut">Close book</button><div class="pic"><img src="art/${img}.jpg" alt="">${img === 'winter' ? `<div class="snow" aria-hidden="true">${flakes}</div>` : ''}</div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</header>`;
 const FLOURISH = '<svg class="flourish" viewBox="0 0 200 18" aria-hidden="true"><path d="M4 10c26-12 44 8 66 1 10-3 14-9 20-7 5 2 3 9-3 8M196 10c-26-12-44 8-66 1-10-3-14-9-20-7-5 2-3 9 3 8M95 14q5-5 10 0"/></svg>';
 
 const NAV = [['today', 'Today'], ['cal', 'Calendar'], ['lists', 'Lists'], ['parlor', 'Pastimes'], ['cup', 'Settings']];
@@ -195,7 +195,7 @@ const preview = () => !!window.claude || self !== top;
 function banner() {
   if (damaged) return card('Your book could not be read', '<p class="in">The saved pages looked damaged, so they were set aside, not erased. If you have a saved copy, open Settings and bring it back.</p>');
   if (preview()) return `<p class="card in">This is a try-it copy. Tick and type anything, but don't keep real records here.</p>`;
-  if (!installed()) return card('Put this on your Home Screen first', '<div class="in"><p>In Safari, tap the Share button, then Add to Home Screen, then Add. Open the almanac from its new picture and start writing there.</p><p class="note">The Home Screen copy keeps its own pages, so anything written here in Safari will not follow you over.</p></div>');
+  if (!installed()) return card('Put this on your Home Screen first', '<div class="in"><p>In Safari, tap the Share button, then Add to Home Screen, then Add. Open the journal from its new picture and start writing there.</p><p class="note">The Home Screen copy keeps its own pages, so anything written here in Safari will not follow you over.</p></div>');
   if (state.items.length + state.meds.length && Object.keys(state.days).length >= 7 && (!state.set.backed || dayNo(now) - dayNo(state.set.backed) >= 30) && now >= (state.set.later || '')) return card('Time to save a copy', '<div class="in"><p>Your pages live only on this phone. Tap Save a copy, choose Save to Files, then Save. If the phone is ever lost, that copy brings everything back.</p><div class="btns"><button class="btn go" data-a="backup">Save a copy</button><button class="btn" data-a="later">Ask me next week</button></div></div>');
   return '';
 }
@@ -206,8 +206,9 @@ function slip() {
   const what = !l.length ? 'nothing set' : day > now ? `${l.length} planned` : `${n} of ${l.length} done`;
   return `<button class="slip" data-a="seeday"><b>${say(day, { weekday: 'short', month: 'short', day: 'numeric' })}</b>, ${what}. <u>See the day</u></button>`;
 }
+const owner = () => state.set.name || document.body.dataset.owner || '';
 const V = {
-  today: () => `${plate(season(now), say(now, { weekday: 'long' }), say(now, { month: 'long', day: 'numeric' }) + (state.set.name ? `<br>Good ${hour() < 12 ? 'morning' : hour() < 17 ? 'afternoon' : 'evening'}, ${esc(state.set.name)}` : ''))}<main>${contents()}${banner()}${dayCards(now)}</main>`,
+  today: () => `${plate(season(now), say(now, { weekday: 'long' }), say(now, { month: 'long', day: 'numeric' }) + (owner() ? `<br>Good ${hour() < 12 ? 'morning' : hour() < 17 ? 'afternoon' : 'evening'}, ${esc(owner())}` : ''))}<main>${contents()}${banner()}${dayCards(now)}</main>`,
 
   cal: () => {
     const [y, m] = month.split('-').map(Number), first = new Date(y, m - 1, 1).getDay(), n = lastDay(y, m);
@@ -249,7 +250,7 @@ ${card('Mixed-up word', `<div class="in"><p>Tap the letters in order.</p><div cl
 <details class="card" id="dhob" ${open.has('dhob') ? 'open' : ''}><summary>My hobby ideas</summary><div class="in"><p class="note">Each day draws one of these for your creative time. Tap one to change or remove it.</p><div class="chips">${state.hobbies.map(h => `<button class="chip" data-a="edithob" data-i="${esc(h.id)}">${esc(h.t)}</button>`).join('')}</div></div><button class="add" data-a="newhob">Add a hobby</button></details></main>`;
   },
 
-  cup: () => `${plate('settings', 'Settings')}<main>${card('Make it yours', `<div class="in"><label>Your name on the cover<input id="name" maxlength="30" data-g="name" value="${esc(state.set.name)}"></label><label>Cups of water a day<select id="cups" data-g="cups">${[4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => `<option ${n === +state.set.cups ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`)}
+  cup: () => `${plate('settings', 'Settings')}<main>${card('Make it yours', `<div class="in"><label>Your name on the cover<input id="name" maxlength="30" data-g="name" value="${esc(owner())}"></label><label>Cups of water a day<select id="cups" data-g="cups">${[4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => `<option ${n === +state.set.cups ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`)}
 ${card('What each day shows', `<p class="in note">Untick anything you don\'t want to see.</p><ul class="plain">${Object.entries(PARTS).map(([k, t]) => tick('part', shown(k), t, { i: k })).join('')}</ul>`)}
 ${card('Keep a copy', `<div class="in"><p>Your pages stay on this phone and are not sent anywhere. Save a copy now and then in case the phone is lost.</p><div class="btns">${preview() ? '' : '<button class="btn go" data-a="backup">Save a copy</button>'}<button class="btn" data-a="copytext">Copy to paste in Notes</button><button class="btn" data-a="restore">Bring back a copy</button></div><p class="note">${state.set.backed ? 'Last saved ' + say(state.set.backed, { month: 'long', day: 'numeric', year: 'numeric' }) : 'No copy saved yet.'}</p></div>`)}
 ${preview() || installed() ? '' : card('On your Home Screen', '<p class="in">In Safari, tap the Share button, then Add to Home Screen, then Add.</p>')}</main>`,
@@ -381,7 +382,7 @@ function takeOut(l, x) {
 /* ---------- backup ---------- */
 const bookText = () => JSON.stringify(state);
 async function backup() {
-  const name = `cottage-almanac-${now}.json`, file = new File([bookText()], name, { type: 'application/json' });
+  const name = `journal-${now}.json`, file = new File([bookText()], name, { type: 'application/json' });
   try {
     if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
@@ -389,10 +390,10 @@ async function backup() {
   } catch (e) { if (e.name !== 'AbortError') toast('That did not work. Try Copy to paste in Notes instead.'); }
 }
 function restoreSheet() {
-  sheet('Bring back a copy', `<p>This replaces everything in the almanac now with the saved copy.</p><label>Choose the saved file<input type="file" id="ffile" accept=".json,application/json"></label><label>Or paste the copied text<textarea id="fpaste"></textarea></label>`, async () => {
+  sheet('Bring back a copy', `<p>This replaces everything in the journal now with the saved copy.</p><label>Choose the saved file<input type="file" id="ffile" accept=".json,application/json"></label><label>Or paste the copied text<textarea id="fpaste"></textarea></label>`, async () => {
     const f = $('ffile').files[0], raw = f ? await f.text() : $('fpaste').value;
     let o = null; try { o = clean(JSON.parse(raw)); } catch {}
-    if (!o) return toast('That does not look like a saved almanac. Nothing was changed.');
+    if (!o) return toast('That does not look like a saved journal. Nothing was changed.');
     const before = JSON.stringify(state);
     state = o; damaged = false; save(); draw(true);
     toast('Your pages are back.', () => { state = JSON.parse(before); save(); draw(); }, true);
@@ -458,6 +459,7 @@ const ACT = {
   part: i => { const h = state.set.hide; state.set.hide = h.includes(i) ? h.filter(x => x !== i) : [...h, i]; },
   backup: () => { backup(); return 1; }, restore: () => { restoreSheet(); return 1; },
   copytext: () => { navigator.clipboard.writeText(bookText()).then(() => { state.set.backed = now; save(); draw(); toast('Copied. Paste it into a note to keep it.'); }, () => toast('Copying was not allowed here.')); return 1; },
+  shut: () => { closeBook(); return 1; },
   undo: () => { $('toast').hidden = true; undo?.(); return 1; }, close: () => { $('sheet').close(); return 1; },
   opt: (i, b) => {
     const box = b.parentElement, many = box.dataset.chips === 'slots';
@@ -503,15 +505,22 @@ addEventListener('storage', e => { if (e.key === KEY && e.newValue) { state = lo
 
 history.scrollRestoration = 'manual';
 draw(true);
-// The cover opens by itself once a day, or sooner with a tap.
-if (state.set.opened !== now) {
+// The cover opens by itself once a day, or sooner with a tap. Closed by hand, it waits for a tap.
+let shut;
+function closeBook() {
   const c = $('cover');
-  $('covername').textContent = state.set.name ? `${state.set.name}'s` : 'The Cottage';
-  c.hidden = false;
-  const openIt = () => { if (c.classList.contains('open')) return; c.classList.add('open'); state.set.opened = now; save(); setTimeout(() => c.remove(), 900); };
-  c.addEventListener('click', openIt);
-  setTimeout(openIt, 2200);
-} else $('cover').remove();
+  clearTimeout(shut);
+  $('covername').textContent = owner() ? `${owner()}'s` : 'My';
+  c.classList.remove('open'); c.hidden = false; $('toast').hidden = true;
+}
+function openBook() {
+  const c = $('cover');
+  if (c.hidden || c.classList.contains('open')) return;
+  c.classList.add('open'); state.set.opened = now; save();
+  clearTimeout(shut); shut = setTimeout(() => { c.hidden = true; c.classList.remove('open'); }, 900);
+}
+$('cover').addEventListener('click', openBook);
+if (state.set.opened !== now) { closeBook(); shut = setTimeout(openBook, 2200); }
 if (!preview()) {
   navigator.storage?.persist?.().catch(() => {});
   navigator.serviceWorker?.register('sw.js').catch(() => {});

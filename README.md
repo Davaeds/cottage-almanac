@@ -44,12 +44,18 @@ Pictures are from The Metropolitan Museum of Art's Open Access collection, publi
 | `lists.jpg` | The Banker's Table, William Michael Harnett, 1877 (10994) |
 | `puzzles.jpg` | A Cosey Corner, Frank Millet, 1884 (11583) |
 | `tab-*.jpg` | Morris & Co. patterns: Fruit (365338), Jasmine (383485), Pink and Rose (337071), Wild Tulip (375808), Marigold (384018) |
+| `pitcher.png` | Cream pitcher, 1815-40 (2650) |
+| `bottle.png` | Bar bottle, 1840-60 (326) |
+| `boots.png` | Boots, about 1867 (90389) |
+| `bible.png` | Bible, 1847 (512), tinted |
+| `books.png` | From The Banker's Table (10994) |
+| `spools.png` | Spool stand, 1830-50 (7751) |
 | `teacup.png` | Cup and saucer, 1800-1810 (208217) |
 | `heather.png`, `butterfly.png` | Heather, Sweet Peas and Butterfly, British, 19th century (386438) |
 | `bird.png` | A Great Titmouse, Pieter Withoos, late 17th century (372768) |
 | `rabbit.png`, `rabbits.jpg`, cover, icons | Rabbits on a Log, Arthur Fitzwilliam Tait, 1897 (12772) |
 | `hedgehog.png` | A Hedgehog, Hans Hoffmann, before 1584 (370476) |
 
-`cam-*.jpg` are small crops of the pictures above. All are cropped or recolored to suit the page. `paper.jpg` and `cloth.jpg` were generated for this app.
+`cam-*.jpg` are small crops of the pictures above. All are cropped or recolored to suit the page. `paper.jpg`, `cloth.jpg` and `seal.png` were generated for this app.
 
 Fonts: Niconne, Sofia and Goudy Bookletter 1911, from the Fontsource packages.

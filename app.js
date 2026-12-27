@@ -151,7 +151,7 @@ function waterCard(d) {
 const MOVES = ['Walk', 'Stretching', 'Gardening', 'Dancing', 'Housework', 'Something else'];
 function moveCard(d) {
   const m = D(d).move || {};
-  return card('Exercise', `<ul>${tick('move', m.done, 'I moved my body today')}</ul>${fold('fmove', [m.kinds?.join(', '), m.mins && m.mins + ' minutes'].filter(Boolean).join(', ') || 'Add what kind, and how long', `<div class="chips">${MOVES.map(k => `<button class="chip" data-a="kind" data-i="${k}" aria-pressed="${!!m.kinds?.includes(k)}">${k}</button>`).join('')}</div><label>Minutes, if you like<input id="mins" inputmode="numeric" maxlength="4" data-s="move.mins" value="${esc(m.mins)}"></label>${m.done ? '' : '<p class="note">Tick the box above when you are done.</p>'}`)}`);
+  return card('Exercise', `<ul>${tick('move', m.done, 'I moved my body today')}</ul>${fold('fmove', [m.kinds?.join(', '), m.mins && m.mins + ' minutes'].filter(Boolean).join(', ') || 'Add what kind, and how long', `<div class="chips">${MOVES.map(k => `<button class="chip" data-a="kind" data-i="${k}" aria-pressed="${!!m.kinds?.includes(k)}">${k}</button>`).join('')}</div><div class="chips">${['10', '20', '30', '45'].map(n => `<button class="chip" data-a="mins" data-i="${n}" aria-pressed="${m.mins === n}">${n} min</button>`).join('')}</div><label>Or type the minutes<input id="mins" inputmode="numeric" maxlength="4" data-s="move.mins" value="${esc(m.mins)}"></label>${m.done ? '' : '<p class="note">Tick the box above when you are done.</p>'}`)}`);
 }
 function bibleCard(d) {
   const b = D(d).bible || {};
@@ -177,18 +177,39 @@ const notesCard = d => card('Notes', `<div class="in"><label>Anything to remembe
 function dayCards(d) {
   if (d > now) return choreCard(d);
   const P = { meds: medsCard, water: waterCard, move: moveCard, bible: bibleCard, read: d === now ? readCard : () => card('Finished reading', `<ul>${state.books.filter(b => b.done && b.on === d).map(b => `<li class="in">${esc(b.title)}</li>`).join('')}</ul>`), joy: joyCard, notes: notesCard };
-  return choreCard(d) + Object.keys(P).filter(k => shown(k) && (k !== 'read' || d === now || state.books.some(b => b.done && b.on === d))).map(k => `<div id="c-${k}" class="part">${P[k](d)}</div>`).join('');
+  return choreCard(d) + Object.keys(P).filter(k => shown(k) && (k !== 'read' || d === now || state.books.some(b => b.done && b.on === d))).map(k => `<div id="c-${k}" class="part">${P[k](d)}</div>`).join('') + sealCard(d);
 }
 const reading = () => state.books.filter(b => !b.done || b.on === now);
 const readCard = () => bookCard('Reading', reading());
-const bookCard = (title, l) => card(title, `<ul>${l.map(b => tick('book', b.done, b.title, { i: b.id, sub: [b.who, b.done ? 'Finished' : b.page ? 'On page ' + b.page : ''].filter(Boolean).join('. '), more: moreBtn('editbook', b.id, b.title) })).join('') || `<li class="in note">${state.books.length ? 'What will you read next? ' : ''}Write down the book you are reading and the page you stopped on. Tick it when you finish the book.</li>`}</ul><button class="add" data-a="newbook">Add a book</button>`);
-// A little index under today's date. Each slip says where things stand and goes to that part of the page.
-function contents() {
-  const t = D(now), l = doses(now), left = l.filter(x => !x.on).length, cups = +state.set.cups || 8, going = reading().filter(b => !b.done), page = going.find(b => b.page)?.page, ended = reading().some(b => b.done);
-  const S = { meds: ['Medicine', l.length ? (left ? left + ' to take' : 'done') : 'none added', l.length && !left], water: ['Water', `${t.water || 0} of ${cups}`, t.water >= cups], move: ['Exercise', t.move?.done ? 'done' : '', t.move?.done], bible: ['Bible', t.bible?.done ? 'done' : '', t.bible?.done], read: ['Reading', page ? 'page ' + esc(page) : going.length ? 'started' : ended ? 'finished' : 'add a book', !going.length && ended], joy: ['Creative', t.joy?.done ? 'done' : '', t.joy?.done] };
-  const k = Object.keys(S).filter(shown);
-  return k.length ? `<div class="contents" role="navigation" aria-label="Parts of today">${k.map(x => `<button data-a="jump" data-i="${x}" class="${S[x][2] ? 'ok' : ''}">${S[x][0]}<small>${S[x][1] || 'not yet'}</small></button>`).join('')}</div>` : '';
+const bookCard = (title, l) => card(title, `<ul>${l.map(b => tick('book', b.done, b.title, { i: b.id, sub: [b.who, b.done ? 'Finished' : b.page ? 'On page ' + b.page : ''].filter(Boolean).join('. '), more: moreBtn('editbook', b.id, b.title) }) + (b.done ? '' : `<li class="btns pages"><span>I read</span>${[1, 5, 10].map(n => `<button class="chip" data-a="pages" data-i="${esc(b.id)}|${n}">${n}</button>`).join('')}<span>pages</span></li>`)).join('') || `<li class="in note">${state.books.length ? 'What will you read next? ' : ''}Write down the book you are reading and the page you stopped on. Tick it when you finish the book.</li>`}</ul><button class="add" data-a="newbook">Add a book</button>`);
+// The shelf: six old things she touches to log the day. Water, exercise and Bible log on the tap.
+// Medicine, reading and creative time open a slip first, so nothing is marked by mistake.
+const LOGS = { water: 1, move: 1, bible: 1 };
+let drawer = null;
+const waiting = () => shown('meds') && doses(now).some(x => !x.on);
+const drawn = () => drawer ?? (waiting() ? 'meds' : '');
+function shelf() {
+  const t = D(now), l = doses(now), left = l.filter(x => !x.on).length, cups = +state.set.cups || 8, n = t.water || 0, rd = t.read || 0;
+  const S = {
+    meds: ['Medicine', 'bottle', l.length ? (left ? `${left} to take` : 'all taken') : 'none added', l.length && !left],
+    water: ['Water', 'pitcher', `${n} of ${cups}`, n >= cups],
+    move: ['Exercise', 'boots', t.move?.done ? 'done' : 'tap when done', t.move?.done],
+    bible: ['Bible', 'bible', t.bible?.done ? 'done' : 'tap when done', t.bible?.done],
+    read: ['Reading', 'books', rd ? `${rd} ${rd === 1 ? 'page' : 'pages'}` : 'add pages', rd > 0],
+    joy: ['Creative', 'spools', t.joy?.done ? 'done' : 'see the idea', t.joy?.done],
+  };
+  const k = Object.keys(S).filter(shown), o = drawn();
+  if (!k.length) return '';
+  const thing = x => {
+    const [name, img, text, ok] = S[x], src = `src="art/${img}.png" alt=""`;
+    const pic = x === 'water' ? `<img class="pale" ${src}><img class="full" ${src} style="--lvl:${Math.min(100, 8 + n / cups * 92) * (n > 0)}%">` : `<img ${src}>`;
+    return `<button class="thing ${ok ? 'ok' : ''} ${just === 'touch' + x ? 'pop' : ''} ${x === 'meds' && left ? 'due' : ''}" data-a="touch" data-i="${x}" aria-expanded="${o === x}"><span class="obj">${pic}</span><b>${name}</b><small>${text}</small></button>`;
+  };
+  const P = { meds: medsCard, water: waterCard, move: moveCard, bible: bibleCard, read: readCard, joy: joyCard };
+  return `<div class="shelf">${k.map(thing).join('')}</div>${k.includes(o) ? `<div class="drawer">${P[o](now)}<button class="btn text away" data-a="touch" data-i="">Put away</button></div>` : ''}`;
 }
+// She presses the seal herself, whenever the day feels finished.
+const sealCard = d => `<section class="sealing"><button class="seal ${just === 'seal' ? 'press' : ''}" role="checkbox" aria-checked="${!!D(d).seal}" data-a="seal" data-i=""><img src="art/seal.png" alt=""><span>${D(d).seal ? 'Sealed' : d === now ? 'Seal the day' : 'Seal this day'}<small>${D(d).seal ? 'A good day, put away.' : 'Press the wax when you feel finished.'}</small></span></button></section>`;
 
 const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 const preview = () => !!window.claude || self !== top;
@@ -208,18 +229,18 @@ function slip() {
 }
 const owner = () => state.set.name || document.body.dataset.owner || '';
 const V = {
-  today: () => `${plate(season(now), say(now, { weekday: 'long' }), say(now, { month: 'long', day: 'numeric' }) + (owner() ? `<br>Good ${hour() < 12 ? 'morning' : hour() < 17 ? 'afternoon' : 'evening'}, ${esc(owner())}` : ''))}<main>${contents()}${banner()}${dayCards(now)}</main>`,
+  today: () => `${plate(season(now), say(now, { weekday: 'long' }), say(now, { month: 'long', day: 'numeric' }) + (owner() ? `<br>Good ${hour() < 12 ? 'morning' : hour() < 17 ? 'afternoon' : 'evening'}, ${esc(owner())}` : ''))}<main>${banner()}${shelf()}${choreCard(now)}${shown('notes') ? notesCard(now) : ''}${sealCard(now)}</main>`,
 
   cal: () => {
     const [y, m] = month.split('-').map(Number), first = new Date(y, m - 1, 1).getDay(), n = lastDay(y, m);
     const cells = Array.from({ length: n }, (_, i) => {
       const d = `${month}-${p2(i + 1)}`, l = chores(d), dated = l.filter(it => it.list !== 'daily').length;
       const all = d <= now && l.length > 0 && l.every(it => doneOn(it, d));
-      return `<button class="day ${d === now ? 'now' : ''} ${d === day ? 'on' : ''}" ${i ? '' : `style="grid-column:${first + 1}"`} data-a="day" data-i="${d}" aria-pressed="${d === day}" aria-label="${say(d, { month: 'long', day: 'numeric' })}${dated ? `, ${dated} planned` : ''}${all ? ', all chores done' : ''}">${i + 1}${all ? X : ''}<i>${'<u></u>'.repeat(Math.min(dated, 3))}</i></button>`;
+      return `<button class="day ${d === now ? 'now' : ''} ${d === day ? 'on' : ''}" ${i ? '' : `style="grid-column:${first + 1}"`} data-a="day" data-i="${d}" aria-pressed="${d === day}" aria-label="${say(d, { month: 'long', day: 'numeric' })}${dated ? `, ${dated} planned` : ''}${all ? ', all chores done' : ''}${D(d).seal ? ', sealed' : ''}">${i + 1}${D(d).seal ? '<img src="art/seal.png" alt="">' : all ? X : ''}<i>${'<u></u>'.repeat(Math.min(dated, 3))}</i></button>`;
     }).join('');
     const S = [['meds', 'Medicine', '#6d4a68', allMeds], ['water', 'Water', '#3f6b87', d => (D(d).water || 0) >= (+state.set.cups || 8)], ['move', 'Exercise', '#55703f', d => D(d).move?.done], ['bible', 'Bible study', '#9a6b1c', d => D(d).bible?.done], ['joy', 'Creative time', '#a23b34', d => D(d).joy?.done]].filter(s => shown(s[0]));
     const samp = S.map(([, name, col, f]) => { const hits = Array.from({ length: n }, (_, i) => i).filter(i => f(`${month}-${p2(i + 1)}`)); return `<span>${name}<small>${hits.length} ${hits.length === 1 ? 'day' : 'days'}</small></span><svg viewBox="0 0 ${n * 10} 14" role="img" aria-label="${name}: ${hits.length} days">${Array.from({ length: n }, (_, i) => hits.includes(i) ? `<path d="M${i * 10 + 2} 4l6 6m0-6-6 6" stroke="${col}" stroke-width="2.200" stroke-linecap="round"/>` : `<circle cx="${i * 10 + 5}" cy="7" r="1.1" fill="#8a7746"/>`).join('')}</svg>`; }).join('') + `<svg viewBox="0 0 ${n * 10} 14" aria-hidden="true">${[1, 10, 20, n].map(x => `<text x="${x === 1 ? 1 : x === n ? n * 10 : x * 10 - 5}" y="11" font-size="13" fill="#6a5641" text-anchor="${x === 1 ? 'start' : x === n ? 'end' : 'middle'}">${x}</text>`).join('')}</svg>`;
-    return `${plate('calendar', 'Calendar')}<main><section class="card"><div class="month"><button data-a="month" data-i="-1" aria-label="Month before">‹</button><h2>${MON[m - 1]} ${y}</h2><button data-a="month" data-i="1" aria-label="Month after">›</button></div>${slip()}<div class="grid">${DOW.map(w => `<span>${w.slice(0, 3)}</span>`).join('')}${cells}</div><div class="key"><span>${X} all chores done</span><span><u></u> something planned</span></div></section>
+    return `${plate('calendar', 'Calendar')}<main><section class="card"><div class="month"><button data-a="month" data-i="-1" aria-label="Month before">‹</button><h2>${MON[m - 1]} ${y}</h2><button data-a="month" data-i="1" aria-label="Month after">›</button></div>${slip()}<div class="grid">${DOW.map(w => `<span>${w.slice(0, 3)}</span>`).join('')}${cells}</div><div class="key"><span><img src="art/seal.png" alt=""> sealed</span><span>${X} chores done</span><span><u></u> planned</span></div></section>
 <h2 id="dayname">${say(day, { weekday: 'long', month: 'long', day: 'numeric' })}</h2>${dayCards(day)}
 ${month !== now.slice(0, 7) || day !== now ? '<div class="btns back"><button class="btn" data-a="nowday">Back to today</button></div>' : ''}
 ${S.length ? card(`${MON[m - 1]} at a glance`, `<div class="in"><p class="note">One mark for each day you did it. Gaps are fine.</p><div class="samp">${samp}</div></div>`) : ''}</main>`;
@@ -451,7 +472,20 @@ const ACT = {
   cell: i => { if (!sudoku().start[i]) cell = +i; },
   num: i => { if (cell === null) return toast('Tap an empty square first.'); const g = play(); g.sd ??= {}; if (+i) g.sd[cell] = +i; else delete g.sd[cell]; wrong = false; },
   checksd: () => { const s = sudoku(), v = play().sd || {}, bad = Object.keys(v).filter(k => +v[k] !== s.answer[k]).length; wrong = true; toast(bad ? `${bad} to look at again, marked in pink.` : s.start.every((x, k) => x || v[k]) ? 'All of it is right. Well done!' : 'Everything so far is right.'); },
-  jump: i => { $('c-' + i).scrollIntoView({ block: 'start', behavior: 'smooth' }); return 1; },
+  touch: i => {
+    if (!i || (i !== 'water' && drawn() === i && (!LOGS[i] || D(now)[i]?.done))) { drawer = ''; draw(); return 1; }
+    if (i === 'water') { const d = edit(now); d.water = (d.water || 0) + 1; }
+    else if (LOGS[i] && !D(now)[i]?.done) { (edit(now)[i] ??= {}).done = true; }
+    if (i === 'move' || i === 'bible') open.add('f' + i);
+    drawer = i; just = 'touch' + i;
+  },
+  seal: () => { const d = edit(here()); d.seal = !d.seal; if (d.seal) just = 'seal'; },
+  pages: i => {
+    const [id, n] = i.split('|'), b = find('books', id), d = edit(now), was = [b.page, d.read];
+    b.page = String((+b.page || 0) + +n); d.read = (d.read || 0) + +n;
+    toast(`${n} pages. Now on page ${b.page}.`, () => { [b.page, d.read] = was; save(); draw(); }, true);
+  },
+  mins: i => { const m = (edit(here()).move ??= {}); m.mins = m.mins === i ? '' : i; },
   book: i => { const b = find('books', i); b.done = !b.done; b.on = b.done ? now : ''; }, newbook: () => { bookSheet(); return 1; }, editbook: i => { bookSheet(find('books', i)); return 1; },
   delbook: i => { const b = find('books', i); remove(`Removed “${b.title}”`, takeOut(state.books, b)); return 1; },
   newhob: () => { hobSheet(); return 1; }, edithob: i => { hobSheet(find('hobbies', i)); return 1; },
@@ -475,7 +509,7 @@ document.addEventListener('click', e => {
   const { a, i } = b.dataset;
   // Past midnight on a page left open: turn the page rather than tick the wrong day.
   if (!$('sheet').open && rollover()) { draw(true); toast('It is a new day. Yesterday is in the Calendar.'); return; }
-  if (b.getAttribute('role') === 'checkbox') just = a + i;
+  if (b.getAttribute('role') === 'checkbox' && a !== 'seal') just = a + i;
   // An action returns 1 when it has already dealt with saving and drawing.
   if (brief && a !== 'undo') { $('toast').hidden = true; brief = false; }
   if (ACT[a](i, b) !== 1) { save(); draw(); }
@@ -497,7 +531,7 @@ document.addEventListener('toggle', e => { if (e.target.id) e.target.open ? open
 function rollover() {
   const t = today(); if (t === now) return false;
   if (day === now) { day = t; month = t.slice(0, 7); }
-  now = t; pick = cell = null; wrong = false; memo = {};
+  now = t; drawer = null; pick = cell = null; wrong = false; memo = {};
   return true;
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && rollover() && !$('sheet').open) draw(true); });
